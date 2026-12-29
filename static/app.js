@@ -1,5 +1,5 @@
-const BABO_LABEL = "GAY!";
-const NORMAL_LABEL = "Not GAY";
+const BABO_LABEL = "Match!";
+const NORMAL_LABEL = "No match";
 const SCAN_DELAY_MS = 1500;
 
 const video = document.getElementById("video");
@@ -21,29 +21,19 @@ function show(text, isBabo = false) {
 }
 
 function draw(faces, mirrored = true) {
-  boxes.replaceChildren(...faces.map(face => {
-    const [x, y, w, h] = face.box;
+  boxes.replaceChildren(...faces.map(({ box: [x, y, w, h], babo }) => {
     const element = document.createElement("div");
-
-    element.className = face.match ? "box babo" : "box";
-
-    element.style.left =
-      `${(mirrored ? 1 - x - w : x) * 100}%`;
-
+    element.className = babo ? "box babo" : "box";
+    element.style.left = `${(mirrored ? 1 - x - w : x) * 100}%`; // the video is mirrored
     element.style.top = `${y * 100}%`;
     element.style.width = `${w * 100}%`;
     element.style.height = `${h * 100}%`;
-
     return element;
   }));
 
-  if (faces.length === 0) {
-    show("Looking for a face...");
-  } else if (faces.some(face => face.match)) {
-    show("Match!", true);
-  } else {
-    show("No match");
-  }
+  if (faces.length === 0) show("Looking for a face...");
+  else if (faces.some((face) => face.babo)) show(BABO_LABEL, true);
+  else show(NORMAL_LABEL);
 }
 
 async function loop() {
@@ -59,8 +49,8 @@ async function loop() {
   setTimeout(loop, SCAN_DELAY_MS);
 }
 
-// If index.html was opened as a file, move to the running app.
-const APP_URL = "http://127.0.0.1:5000/";
+// If opened directly from disk, use the hosted HTTPS frontend.
+const APP_URL = "https://seomopool.github.io/babo-detector/";
 if (location.protocol === "file:") {
   startButton.disabled = true;
   chooseButton.disabled = true;
@@ -70,7 +60,7 @@ if (location.protocol === "file:") {
       await fetch(APP_URL, { mode: "no-cors" });
       location.replace(APP_URL);
     } catch {
-      show("Double-click start.bat first");
+      show("Open the GitHub Pages website");
       setTimeout(connect, 1500);
     }
   };
@@ -96,8 +86,8 @@ function setBusy(busy) {
 // Returns whether the face models are ready to use.
 async function prepareModels() {
   try {
-    show("Loading...");
-    await loadFaceModels((bytes) => show(`Loading ${Math.round(bytes / 1e6)} MB`));
+    show("Connecting to server...");
+    await loadFaceModels();
     return true;
   } catch (error) {
     console.error(error);
@@ -108,6 +98,7 @@ async function prepareModels() {
 }
 
 startButton.addEventListener("click", async () => {
+  if (!window.confirm("Camera frames will be sent to the Render server for reference-face matching. Proceed only with the consent of everyone being scanned.")) return;
   explain();
   if (!navigator.mediaDevices) {
     show("Camera unavailable");
@@ -142,7 +133,9 @@ startButton.addEventListener("click", async () => {
   loop();
 });
 
-chooseButton.addEventListener("click", () => fileInput.click());
+chooseButton.addEventListener("click", () => {
+  if (window.confirm("The selected photo will be sent to the Render server. Use only photos of consenting participants.")) fileInput.click();
+});
 
 fileInput.addEventListener("change", async () => {
   const file = fileInput.files[0];

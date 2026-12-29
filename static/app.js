@@ -98,7 +98,7 @@ async function prepareModels() {
 }
 
 startButton.addEventListener("click", async () => {
-  if (!window.confirm("Camera frames will be sent to the Render server for reference-face matching. Proceed only with the consent of everyone being scanned.")) return;
+  if (!window.confirm("Turn On Camera?")) return;
   explain();
   if (!navigator.mediaDevices) {
     show("Camera unavailable");

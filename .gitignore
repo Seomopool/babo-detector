@@ -1,0 +1,5 @@
+# Private: never publish the original photos
+faces/
+babo_preview.jpg
+
+__pycache__/

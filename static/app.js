@@ -1,5 +1,5 @@
-const BABO_LABEL = "Match!";
-const NORMAL_LABEL = "No match";
+const BABO_LABEL = "GAY!";
+const NORMAL_LABEL = "Not Gay..";
 const SCAN_DELAY_MS = 1500;
 
 const video = document.getElementById("video");

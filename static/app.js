@@ -1,6 +1,6 @@
 const BABO_LABEL = "GAY!";
 const NORMAL_LABEL = "Not GAY";
-const SCAN_DELAY_MS = 200;
+const SCAN_DELAY_MS = 1500;
 
 const video = document.getElementById("video");
 const boxes = document.getElementById("boxes");
@@ -31,9 +31,8 @@ function draw(faces, mirrored = true) {
     return element;
   }));
 
-  if (faces.length === 0) show("Looking for a face...");
-  else if (faces.some((face) => face.babo)) show(BABO_LABEL, true);
-  else show(NORMAL_LABEL);
+if (faces.length === 0) show("Looking for a face...");
+else show("Face detected");
 }
 
 async function loop() {

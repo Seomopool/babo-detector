@@ -21,18 +21,29 @@ function show(text, isBabo = false) {
 }
 
 function draw(faces, mirrored = true) {
-  boxes.replaceChildren(...faces.map(({ box: [x, y, w, h], babo }) => {
+  boxes.replaceChildren(...faces.map(face => {
+    const [x, y, w, h] = face.box;
     const element = document.createElement("div");
-    element.className = babo ? "box babo" : "box";
-    element.style.left = `${(mirrored ? 1 - x - w : x) * 100}%`; // the video is mirrored
+
+    element.className = face.match ? "box babo" : "box";
+
+    element.style.left =
+      `${(mirrored ? 1 - x - w : x) * 100}%`;
+
     element.style.top = `${y * 100}%`;
     element.style.width = `${w * 100}%`;
     element.style.height = `${h * 100}%`;
+
     return element;
   }));
 
-if (faces.length === 0) show("Looking for a face...");
-else show("Face detected");
+  if (faces.length === 0) {
+    show("Looking for a face...");
+  } else if (faces.some(face => face.match)) {
+    show("Match!", true);
+  } else {
+    show("No match");
+  }
 }
 
 async function loop() {

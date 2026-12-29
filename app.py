@@ -1,6 +1,9 @@
+import json
+import os
 from pathlib import Path
 from threading import Lock
 
+import numpy as np
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 
@@ -13,6 +16,18 @@ app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 
 ROOT = Path(__file__).resolve().parent
 
+# Load reference embeddings from private environment variable
+data = json.loads(os.environ["REFERENCE_EMBEDDINGS_JSON"])
+
+threshold = float(data["threshold"])
+known = np.asarray(data["faces"], dtype=np.float32)
+
+# Normalize reference embeddings
+known /= np.maximum(
+    np.linalg.norm(known, axis=1, keepdims=True), 1e-9
+)
+
+# Initialize AI models once
 matcher = FaceMatcher(
     ROOT / "models/face_detection_yunet_2023mar.onnx",
     ROOT / "models/face_recognition_sface_2021dec.onnx"
@@ -37,23 +52,30 @@ def detect():
         return jsonify({"error": "Invalid image"}), 400
 
     height, width = image.shape[:2]
+    results = []
 
     with lock:
         faces = matcher._detect(image)
 
-    results = []
+        for face in faces:
+            x, y, w, h = face[:4]
 
-    for face in faces:
-        x, y, w, h = face[:4]
+            # SFace feature extraction
+            vector = matcher._embed(image, face)
 
-        results.append({
-            "box": [
-                float(x / width),
-                float(y / height),
-                float(w / width),
-                float(h / height)
-            ]
-        })
+            # Cosine similarity
+            score = float(np.max(known @ vector))
+
+            results.append({
+                "box": [
+                    float(x / width),
+                    float(y / height),
+                    float(w / width),
+                    float(h / height)
+                ],
+                "match": score >= threshold,
+                "score": score
+            })
 
     return jsonify({"faces": results})
 
